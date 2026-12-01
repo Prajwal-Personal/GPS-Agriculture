@@ -13,13 +13,27 @@ const IRRIGATION_CROPS = [
   { id: 'vegetables', name: 'Vegetables (General)', base: 7, emoji: '🥦' }
 ];
 
+function loadIrrigationMemory() {
+  try {
+    const history = JSON.parse(localStorage.getItem('agriguard_irrigation_memory'));
+    if (Array.isArray(history)) return history;
+    const legacyRecord = JSON.parse(localStorage.getItem('agriguard_irrigation_inputs'));
+    return legacyRecord && typeof legacyRecord === 'object' ? [legacyRecord] : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Irrigation() {
   const { weather } = useApp();
-  const [selectedCrop, setSelectedCrop] = useState('rice');
-  const [fieldSize, setFieldSize] = useState(100); // in m²
-  const [soilMoisture, setSoilMoisture] = useState(40); // percentage
-
-  const [calculation, setCalculation] = useState({ perMeter: 0, total: 0 });
+  const [savedMemory, setSavedMemory] = useState(loadIrrigationMemory);
+  const mostRecentInput = savedMemory[0] || {};
+  const [selectedCrop, setSelectedCrop] = useState(mostRecentInput.selectedCrop || 'rice');
+  const [fieldSize, setFieldSize] = useState(mostRecentInput.fieldSize || 100); // in m²
+  const [soilMoisture, setSoilMoisture] = useState(mostRecentInput.soilMoisture ?? 40); // percentage
+  const [waterApplied, setWaterApplied] = useState(mostRecentInput.waterApplied ?? 0); // liters
+  const [calculation, setCalculation] = useState(null);
+  const [memoryNotice, setMemoryNotice] = useState('');
   const [shouldIrrigate, setShouldIrrigate] = useState('Yes');
   const [reason, setReason] = useState('Regular schedule');
 
@@ -40,8 +54,7 @@ export default function Irrigation() {
     }
   }, [weather, soilMoisture]);
 
-  // Calculate volume needed
-  useEffect(() => {
+  const calculateIrrigation = () => {
     const crop = IRRIGATION_CROPS.find(c => c.id === selectedCrop);
     if (!crop) return;
 
@@ -64,9 +77,17 @@ export default function Irrigation() {
 
     const perMeter = Math.round(baseNeed * 10) / 10;
     const total = Math.round(perMeter * fieldSize);
+    const remaining = shouldIrrigate === 'Yes' ? Math.max(total - waterApplied, 0) : 0;
+    setCalculation({ perMeter, total, applied: waterApplied, remaining });
+  };
 
-    setCalculation({ perMeter, total });
-  }, [selectedCrop, fieldSize, soilMoisture, weather]);
+  const rememberInputs = () => {
+    const inputs = { selectedCrop, fieldSize, soilMoisture, waterApplied, savedAt: new Date().toISOString() };
+    const updatedMemory = [inputs, ...savedMemory];
+    localStorage.setItem('agriguard_irrigation_memory', JSON.stringify(updatedMemory));
+    setSavedMemory(updatedMemory);
+    setMemoryNotice(`Inputs saved on this device (${updatedMemory.length} record${updatedMemory.length === 1 ? '' : 's'}).`);
+  };
 
   // Weekly Schedule generator
   const getWeeklySchedule = () => {
@@ -93,6 +114,7 @@ export default function Irrigation() {
   };
 
   const weeklySchedule = getWeeklySchedule();
+  const hasSavedInputs = savedMemory.length > 0;
 
   return (
     <div className="irrigation-container animate-fade-in" id="irrigation-advisor-page">
@@ -158,38 +180,88 @@ export default function Irrigation() {
                 onChange={(e) => setSoilMoisture(parseInt(e.target.value))}
               />
             </div>
+
+            <div className="form-group">
+              <div className="slider-label-row">
+                <label htmlFor="water-applied">Water already applied (L)</label>
+                <span className="slider-value">{waterApplied} L</span>
+              </div>
+              <div className="water-applied-controls">
+                <input
+                  type="range"
+                  id="water-applied"
+                  min="0"
+                  max="100000"
+                  step="10"
+                  value={Math.min(waterApplied, 100000)}
+                  onChange={(e) => setWaterApplied(Number(e.target.value))}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={waterApplied}
+                  onChange={(e) => setWaterApplied(Math.max(0, Number(e.target.value) || 0))}
+                  aria-label="Water already applied in liters"
+                />
+              </div>
+              <p className="input-help">Use the slider for a quick update or enter the exact liters applied.</p>
+            </div>
           </div>
 
-          <div className="calculator-results mt-lg">
+          <div className="calculator-actions mt-lg">
+            <button type="button" className="btn btn-secondary" onClick={rememberInputs}>Keep inputs in memory</button>
+            <button type="button" className="btn btn-primary" onClick={calculateIrrigation}>Calculate irrigation</button>
+          </div>
+          {memoryNotice && <p className="memory-notice">✓ {memoryNotice}</p>}
+
+          {calculation ? <div className="calculator-results">
             <div className="calc-result-box">
               <span className="calc-val-label">Water Needed / m²</span>
               <span className="calc-val-metric text-blue">{calculation.perMeter} Liters</span>
             </div>
             <div className="calc-result-box">
-              <span className="calc-val-label">Total Volume Required</span>
+              <span className="calc-val-label">Crop Need</span>
               <span className="calc-val-metric text-emerald">{calculation.total} Liters</span>
             </div>
-          </div>
+            <div className="calc-result-box">
+              <span className="calc-val-label">Already Applied</span>
+              <span className="calc-val-metric text-blue">{calculation.applied} Liters</span>
+            </div>
+            <div className="calc-result-box remaining-result">
+              <span className="calc-val-label">More Water Left Today</span>
+              <span className="calc-val-metric text-emerald">{calculation.remaining} Liters</span>
+            </div>
+          </div> : <p className="calculation-placeholder">Set the inputs, optionally save them, then select <strong>Calculate irrigation</strong> for the final recommendation.</p>}
+
         </div>
 
-        {/* Schedule panel */}
-        <section className="card schedule-card">
-          <h2>Weekly Irrigation Schedule</h2>
-          <div className="schedule-timeline" aria-label="Irrigation schedule grid">
-            {weeklySchedule.map((item, idx) => (
-              <div key={idx} className="timeline-item">
-                <div className="timeline-day-info">
-                  <span className="timeline-day">{item.day}</span>
-                  <span className="timeline-weather-icon">{item.icon}</span>
+        <aside className="irrigation-rhs">
+          <section className="card schedule-card">
+            <h2>Weekly Irrigation Schedule</h2>
+            <div className="schedule-timeline" aria-label="Irrigation schedule grid">
+              {weeklySchedule.map((item, idx) => (
+                <div key={idx} className="timeline-item">
+                  <div className="timeline-day-info">
+                    <span className="timeline-day">{item.day}</span>
+                    <span className="timeline-weather-icon">{item.icon}</span>
+                  </div>
+                  <div className="timeline-action-badge">
+                    <span className={`badge badge-schedule ${item.colorClass}`}>{item.state}</span>
+                    <span className="timeline-reason-text">{item.reason}</span>
+                  </div>
                 </div>
-                <div className="timeline-action-badge">
-                  <span className={`badge badge-schedule ${item.colorClass}`}>{item.state}</span>
-                  <span className="timeline-reason-text">{item.reason}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+          <section className="card memory-panel" aria-live="polite">
+            <div className="memory-panel-heading"><h3>Saved in memory</h3><span>{hasSavedInputs ? `${savedMemory.length} stored record${savedMemory.length === 1 ? '' : 's'}` : 'Nothing saved yet'}</span></div>
+            {hasSavedInputs ? <div className="memory-table-wrap"><table className="memory-table"><thead><tr><th>Saved</th><th>Crop</th><th>Area</th><th>Soil</th><th>Applied</th></tr></thead><tbody>{savedMemory.map((record, index) => {
+              const crop = IRRIGATION_CROPS.find((item) => item.id === record.selectedCrop);
+              return <tr key={`${record.savedAt || 'legacy'}-${index}`}><td>{record.savedAt ? new Date(record.savedAt).toLocaleString() : 'Earlier saved record'}</td><td>{crop ? `${crop.emoji} ${crop.name}` : (record.selectedCrop || 'Not saved')}</td><td>{record.fieldSize ?? '—'}{record.fieldSize != null && ' m²'}</td><td>{record.soilMoisture ?? '—'}{record.soilMoisture != null && '%'}</td><td>{record.waterApplied ?? '—'}{record.waterApplied != null && ' L'}</td></tr>;
+            })}</tbody></table></div> : <p className="empty-memory">Select <strong>Keep inputs in memory</strong> to save and display the current values.</p>}
+          </section>
+        </aside>
       </div>
 
       {/* Water factors card */}

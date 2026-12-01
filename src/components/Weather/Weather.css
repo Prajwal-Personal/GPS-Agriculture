@@ -70,6 +70,21 @@
   color: var(--accent-green);
 }
 
+.refresh-weather-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.refresh-weather-btn:disabled { cursor: wait; opacity: .7; }
+
+.weather-source {
+  margin-top: 10px;
+  font-size: .72rem;
+  color: var(--text-muted);
+}
+
 .pulse-dot {
   width: 8px;
   height: 8px;

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getRecommendations } from '../../data/cropData';
 import './CropRecommendation.css';
 
 export default function CropRecommendation() {
-  const { weather } = useApp();
+  const { weather, weatherStatus } = useApp();
   const [inputs, setInputs] = useState({
     nitrogen: 50,
     phosphorus: 50,
@@ -17,17 +17,7 @@ export default function CropRecommendation() {
 
   const [results, setResults] = useState([]);
   const [expandedCrop, setExpandedCrop] = useState(null);
-
-  // Auto-fill inputs from weather context on load
-  useEffect(() => {
-    if (weather && weather.current) {
-      setInputs((prev) => ({
-        ...prev,
-        temperature: Math.round(weather.current.temp),
-        humidity: weather.current.humidity
-      }));
-    }
-  }, [weather]);
+  const [weatherFillNotice, setWeatherFillNotice] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -48,12 +38,18 @@ export default function CropRecommendation() {
 
   const autofillClimate = () => {
     if (weather && weather.current) {
+      const today = weather.forecast?.[0];
       setInputs((prev) => ({
         ...prev,
         temperature: Math.round(weather.current.temp),
         humidity: weather.current.humidity,
-        rainfall: 120 // Simulated regional average rainfall
+        rainfall: Math.max(10, Math.round(today?.rainfall ?? 0))
       }));
+      setWeatherFillNotice(
+        weatherStatus?.source === 'live'
+          ? 'Temperature, humidity, and today’s forecast rainfall were filled from live Bangalore weather.'
+          : 'Weather inputs were filled from the available Bangalore weather data.'
+      );
     }
   };
 
@@ -74,11 +70,12 @@ export default function CropRecommendation() {
               className="btn btn-sm btn-secondary"
               id="autofill-climate-btn"
               onClick={autofillClimate}
-              disabled={!weather}
+              disabled={!weather || weatherStatus?.loading}
             >
-              ⚡ Fill from GPS weather
+              {weatherStatus?.loading ? 'Loading weather…' : '⚡ Fill from GPS weather'}
             </button>
           </div>
+          {weatherFillNotice && <p className="weather-fill-notice">✓ {weatherFillNotice}</p>}
 
           <form onSubmit={handleSubmit} className="crops-form">
             <div className="form-section-title">NPK Soil Nutrients (mg/kg)</div>

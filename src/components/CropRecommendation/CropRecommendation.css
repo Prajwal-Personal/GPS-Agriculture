@@ -24,6 +24,13 @@
   font-weight: 700;
 }
 
+.weather-fill-notice {
+  margin-top: -8px;
+  color: var(--accent-green);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 .crops-form {
   display: flex;
   flex-direction: column;

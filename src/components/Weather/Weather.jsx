@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import './Weather.css';
 
 export default function Weather() {
-  const { weather } = useApp();
+  const { weather, weatherStatus, refreshBangaloreWeather } = useApp();
 
   if (!weather) {
     return (
@@ -51,7 +51,7 @@ export default function Weather() {
     <div className="weather-container animate-fade-in" id="weather-page">
       <header className="page-header">
         <h1>Weather Intelligence</h1>
-        <p>Real-time microclimate monitoring and weather-aware farming recommendations.</p>
+        <p>Live weather intelligence for Bangalore, Karnataka, with weather-aware farming recommendations.</p>
       </header>
 
       {/* Weather Alerts if present */}
@@ -72,10 +72,10 @@ export default function Weather() {
         {/* Current Weather Card */}
         <section className="card current-weather-hero">
           <div className="current-header">
-            <span className="location-tag">Current Climate</span>
-            <span className="live-indicator">
+            <span className="location-tag">Bangalore, Karnataka</span>
+            <button className="live-indicator refresh-weather-btn" onClick={refreshBangaloreWeather} disabled={weatherStatus?.loading} title="Refresh Bangalore weather">
               <span className="pulse-dot" /> LIVE
-            </span>
+            </button>
           </div>
 
           <div className="hero-main-info">
@@ -89,6 +89,7 @@ export default function Weather() {
           <div className="feels-like">
             Feels like <strong>{current.feels_like}°C</strong> &bull; Solar UV Index is <strong>{current.uvi}</strong>
           </div>
+          <p className="weather-source">{weatherStatus?.loading ? 'Refreshing live Bangalore data…' : weatherStatus?.error || `Live data updated: ${weatherStatus?.updatedAt || 'just now'} (IST)`}</p>
         </section>
 
         {/* Micro-climate Details Grid */}

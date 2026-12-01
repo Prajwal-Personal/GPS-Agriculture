@@ -57,7 +57,7 @@
   gap: 24px;
 }
 
-.calculator-card, .schedule-card {
+.calculator-card, .schedule-card, .irrigation-rhs {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -76,6 +76,51 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
+
+.calculator-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.water-applied-controls {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  gap: 12px;
+  align-items: center;
+}
+
+.water-applied-controls input[type="number"] {
+  padding: 9px 10px;
+}
+
+.input-help, .memory-notice, .calculation-placeholder {
+  margin-top: 7px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.input-help, .calculation-placeholder { color: var(--text-muted); }
+.memory-notice { color: var(--accent-green); }
+.calculation-placeholder { background: var(--bg-input); border: 1px dashed var(--border-subtle); border-radius: var(--radius-sm); padding: 14px; }
+.remaining-result { border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.06); }
+
+.memory-panel {
+  background: rgba(59, 130, 246, 0.06);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+
+.memory-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.memory-panel-heading h3 { font-size: .9rem; color: var(--text-primary); }
+.memory-panel-heading span { color: var(--accent-blue); font-size: .72rem; font-weight: 700; }
+.memory-table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 6px; }
+.memory-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: .78rem; }
+.memory-table th, .memory-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-subtle); text-align: left; white-space: nowrap; }
+.memory-table th { color: var(--text-secondary); background: var(--bg-tertiary); font-size: .7rem; letter-spacing: .03em; text-transform: uppercase; }
+.memory-table td { color: var(--text-primary); }.memory-table tbody tr:last-child td { border-bottom: 0; }.memory-table tbody tr:hover { background: rgba(59, 130, 246, .06); }
+.empty-memory { color: var(--text-muted); font-size: .78rem; margin-top: 12px; }
 
 .calc-result-box {
   background: var(--bg-input);
@@ -208,4 +253,5 @@
   .timeline-reason-text {
     display: none;
   }
+  .water-applied-controls { grid-template-columns: 1fr; }
 }
